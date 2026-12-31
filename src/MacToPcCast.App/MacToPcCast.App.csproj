@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>MacToPcCast</AssemblyName>
+    <RootNamespace>MacToPcCast.App</RootNamespace>
+    <Product>Mac to PC Cast</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Lets the project compile on a non-Windows machine for a syntax check. It still only runs on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MacToPcCast.Core\MacToPcCast.Core.csproj" />
+  </ItemGroup>
+</Project>

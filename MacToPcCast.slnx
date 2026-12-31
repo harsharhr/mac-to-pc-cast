@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MacToPcCast.Core/MacToPcCast.Core.csproj" />
+    <Project Path="src/MacToPcCast.App/MacToPcCast.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MacToPcCast.Core.Tests/MacToPcCast.Core.Tests.csproj" />
+  </Folder>
+</Solution>

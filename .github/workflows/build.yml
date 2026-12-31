@@ -1,0 +1,41 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test MacToPcCast.slnx -c Release
+
+      # One self-contained file: the PC does not need .NET installed.
+      - name: Publish app (x64)
+        run: >
+          dotnet publish src/MacToPcCast.App/MacToPcCast.App.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=none
+          -o publish
+
+      - name: Add licence notes
+        run: Copy-Item README.md, THIRD_PARTY.md, LICENSE -Destination publish -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MacToPcCast-win-x64
+          path: publish/
+          if-no-files-found: error
