@@ -41,6 +41,10 @@ Do not rely on memory for them.
   GitHub Windows runner) instead of taking it from uxplay-windows.
 - UxPlay's README says 1.74+ has built-in discovery (no Bonjour). Latest tag
   is still v1.73.7.
+- Done 2026-12-31: the workflow builds unmodified UxPlay master (pinned commit,
+  reports itself as 1.74) with `-DNO_MARCH_NATIVE=ON`, bundles it into
+  `engine/`, and proves on the runner that it starts and listens using only
+  its own files. Real casting is still unconfirmed.
 - Output strings the status relies on are listed in
   `src/MacToPcCast.Core/EngineOutputTracker.cs`.
 
