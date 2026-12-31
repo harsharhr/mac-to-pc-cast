@@ -58,7 +58,11 @@ public sealed class EngineController : IDisposable
         return null;
     }
 
-    public void Start(string enginePath, IEnumerable<string> arguments)
+    /// <param name="environment">Extra environment variables for the engine process, if any.</param>
+    public void Start(
+        string enginePath,
+        IEnumerable<string> arguments,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         EngineSnapshot snapshot;
         lock (_gate)
@@ -75,7 +79,7 @@ public sealed class EngineController : IDisposable
             }
             else
             {
-                snapshot = Launch(enginePath, arguments);
+                snapshot = Launch(enginePath, arguments, environment);
             }
         }
 
@@ -132,7 +136,10 @@ public sealed class EngineController : IDisposable
 
     public void Dispose() => StopAndWait(TimeSpan.FromSeconds(3));
 
-    private EngineSnapshot Launch(string enginePath, IEnumerable<string> arguments)
+    private EngineSnapshot Launch(
+        string enginePath,
+        IEnumerable<string> arguments,
+        IReadOnlyDictionary<string, string>? environment)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -149,6 +156,11 @@ public sealed class EngineController : IDisposable
         foreach (string argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        {
+            startInfo.Environment[name] = value;
         }
 
         var process = new Process { StartInfo = startInfo };

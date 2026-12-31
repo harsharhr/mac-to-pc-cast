@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly SettingsStore _store = new(SettingsStore.DefaultPath);
     private readonly EngineController _engine = new();
     private readonly Queue<string> _log = new();
+    private readonly string? _bundledEngine = EngineLocator.FindBundled(AppContext.BaseDirectory);
     private bool _loaded;
 
     public MainWindow()
@@ -28,7 +29,13 @@ public partial class MainWindow : Window
 
         AppSettings settings = _store.Load();
         PcNameBox.Text = settings.PcName;
-        EnginePathBox.Text = settings.EnginePath;
+        // A saved path that no longer exists falls back to the built-in engine.
+        EnginePathBox.Text = _bundledEngine is not null && !System.IO.File.Exists(settings.EnginePath)
+            ? string.Empty
+            : settings.EnginePath;
+        EngineHint.Text = _bundledEngine is not null
+            ? "This copy includes its own engine. Only choose a file to try a different one."
+            : "This copy has no built-in engine. Choose a uxplay.exe on this PC.";
         _loaded = true;
 
         // Engine events arrive on background threads.
@@ -53,8 +60,9 @@ public partial class MainWindow : Window
         }
 
         AppSettings settings = CurrentSettings;
+        string enginePath = settings.EnginePath.Length > 0 ? settings.EnginePath : _bundledEngine ?? string.Empty;
         string? problem = EngineArguments.ValidateName(settings.PcName)
-            ?? EngineController.ValidateEnginePath(settings.EnginePath);
+            ?? EngineController.ValidateEnginePath(enginePath);
         if (problem is not null)
         {
             ShowHint(problem);
@@ -65,7 +73,13 @@ public partial class MainWindow : Window
         TrySave(settings);
         _log.Clear();
         LogBox.Clear();
-        _engine.Start(settings.EnginePath, EngineArguments.Build(settings));
+        _engine.Start(
+            enginePath,
+            EngineArguments.Build(settings),
+            EngineLocator.BundleEnvironment(
+                enginePath,
+                System.IO.Path.GetDirectoryName(SettingsStore.DefaultPath)!,
+                Environment.GetEnvironmentVariable("PATH")));
     }
 
     private void OnBrowseClick(object sender, RoutedEventArgs e)

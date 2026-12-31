@@ -8,8 +8,78 @@ on:
 permissions:
   contents: read
 
+env:
+  # The exact UxPlay source the engine is built from, unmodified.
+  # master is used because built-in discovery (no Apple Bonjour needed) is
+  # not in a tagged release yet. Move to the v1.74 tag once it exists.
+  UXPLAY_REPO: https://github.com/FDH2/UxPlay.git
+  UXPLAY_COMMIT: 026f9ba0a59d41002958e32f594c50d4be12c687
+
 jobs:
+  engine:
+    name: Build UxPlay engine
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-libplist
+            mingw-w64-ucrt-x86_64-gstreamer
+            mingw-w64-ucrt-x86_64-gst-plugins-base
+            mingw-w64-ucrt-x86_64-gst-plugins-good
+            mingw-w64-ucrt-x86_64-gst-plugins-bad
+            mingw-w64-ucrt-x86_64-gst-libav
+
+      - name: Get UxPlay source
+        shell: msys2 {0}
+        run: |
+          git init -q uxplay-src
+          cd uxplay-src
+          git fetch -q --depth 1 "$UXPLAY_REPO" "$UXPLAY_COMMIT"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='UxPlay %H %cd'
+
+      - name: Build uxplay.exe
+        shell: msys2 {0}
+        run: |
+          # NO_MARCH_NATIVE: without it the engine is tuned for the build
+          # machine's processor and can crash on a different one.
+          cmake -S uxplay-src -B uxplay-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNO_MARCH_NATIVE=ON
+          cmake --build uxplay-build
+          ls -la uxplay-build/uxplay.exe
+
+      - name: Bundle engine
+        shell: msys2 {0}
+        run: |
+          bash scripts/bundle-engine.sh uxplay-build/uxplay.exe engine
+          cp uxplay-src/LICENSE engine/licenses/UxPlay-LICENSE.txt
+          echo "UxPlay $UXPLAY_COMMIT from $UXPLAY_REPO (unmodified)" > engine/ENGINE-SOURCE.txt
+          cat engine/PACKAGES.txt
+
+      - name: Test engine with only its own files
+        shell: pwsh
+        run: ./scripts/test-engine.ps1 -Engine engine
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-win-x64
+          path: engine/
+          if-no-files-found: error
+          retention-days: 7
+
   windows:
+    name: Build app
+    needs: engine
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,8 +101,14 @@ jobs:
           -p:DebugType=none
           -o publish
 
+      - name: Add the engine
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-win-x64
+          path: publish/engine
+
       - name: Add licence notes
-        run: Copy-Item README.md, THIRD_PARTY.md, LICENSE -Destination publish -ErrorAction SilentlyContinue
+        run: Copy-Item README.md, THIRD_PARTY.md, LICENSE -Destination publish
 
       - uses: actions/upload-artifact@v4
         with:
